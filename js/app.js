@@ -22,6 +22,21 @@
     { id: 't_shop', label: '🎁 상점 · 쿠폰' }
   ];
 
+  const LANDMARK_BGS = {
+    paris: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1920&q=80',
+    seoul: 'https://images.unsplash.com/photo-1538485399081-7191377e8241?auto=format&fit=crop&w=1920&q=80',
+    rome: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1920&q=80',
+    ny: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?auto=format&fit=crop&w=1920&q=80',
+    machu: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1920&q=80',
+    london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=80'
+  };
+
+  function applyLandmarkBg(key) {
+    const url = LANDMARK_BGS[key] || LANDMARK_BGS.paris;
+    document.body.style.backgroundImage = `linear-gradient(rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.25)), url('${url}')`;
+    localStorage.setItem('educonomy_landmark_bg', key);
+  }
+
   let activeTab = 'home';
 
   const loginScreen = document.getElementById('login-screen');
@@ -857,6 +872,14 @@
       renderApp();
     }
   });
+
+  const landmarkSelect = document.getElementById('landmark-bg-select');
+  const savedLandmark = localStorage.getItem('educonomy_landmark_bg') || 'paris';
+  if (landmarkSelect) {
+    landmarkSelect.value = savedLandmark;
+    landmarkSelect.addEventListener('change', (e) => applyLandmarkBg(e.target.value));
+  }
+  applyLandmarkBg(savedLandmark);
 
   renderApp();
 })();
