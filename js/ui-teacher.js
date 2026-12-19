@@ -199,6 +199,7 @@
                         <td class="text-right">
                           <div class="flex-row" style="justify-content:flex-end;">
                             <button class="btn btn-outline btn-sm" data-action="reward-student" data-student-id="${s.id}" data-student-name="${s.name}">지급/차감</button>
+                            <button class="btn btn-outline btn-sm" data-action="reset-student-pin" data-student-id="${s.id}">PIN 초기화</button>
                             <button class="btn btn-outline btn-sm" data-action="edit-student" data-student-id="${s.id}">수정</button>
                           </div>
                         </td>

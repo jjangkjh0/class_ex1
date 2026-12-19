@@ -58,7 +58,10 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">내 캐릭터 & 성장</div>
-              <span class="badge badge-primary">Lv.${lvInfo.current.level} ${lvInfo.current.title}</span>
+              <div class="flex-row">
+                <span class="badge badge-primary">Lv.${lvInfo.current.level} ${lvInfo.current.title}</span>
+                <button class="btn btn-outline btn-sm" data-action="change-my-pin">🔑 PIN 변경</button>
+              </div>
             </div>
             <div class="avatar-stage mb-3">
               <div class="avatar-svg-box">${window.EduAvatar.renderAvatar(student.equipped)}</div>

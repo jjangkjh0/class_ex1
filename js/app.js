@@ -462,6 +462,42 @@
       const res = store.randomizeMarket();
       showToast(res.message, res.ok ? 'success' : 'error');
       renderApp();
+    } else if (action === 'change-my-pin') {
+      openModal(
+        '내 로그인 PIN 번호 변경',
+        `<form id="modal-change-pin-form">
+          <div class="form-group">
+            <label>현재 PIN (4자리)</label>
+            <input type="password" id="cp-current" maxlength="4" placeholder="현재 PIN 입력" required />
+          </div>
+          <div class="form-group">
+            <label>새 PIN (숫자 4자리)</label>
+            <input type="password" id="cp-new" maxlength="4" inputmode="numeric" placeholder="예: 5678" required />
+          </div>
+          <div class="form-group">
+            <label>새 PIN 확인</label>
+            <input type="password" id="cp-confirm" maxlength="4" inputmode="numeric" placeholder="새 PIN 다시 입력" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-block">PIN 변경하기</button>
+        </form>`
+      );
+      document.getElementById('modal-change-pin-form').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const cur = document.getElementById('cp-current').value.trim();
+        const next = document.getElementById('cp-new').value.trim();
+        const conf = document.getElementById('cp-confirm').value.trim();
+        if (next !== conf) {
+          return showToast('새 PIN 번호가 서로 일치하지 않습니다.', 'error');
+        }
+        const res = store.changeStudentPin(student.id, cur, next);
+        if (!res.ok) return showToast(res.message, 'error');
+        closeModal();
+        showToast(res.message, 'success');
+      });
+    } else if (action === 'reset-student-pin') {
+      const res = store.resetStudentPin(btn.getAttribute('data-student-id'));
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
     } else if (action === 'download-student-csv') {
       const bom = '\uFEFF';
       const csv = bom + '번호,이름,PIN\n1,김민준,1234\n2,이서연,1234\n3,박도윤,1234\n';

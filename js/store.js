@@ -496,6 +496,26 @@
     return { ok: true, message: '학급 경제 설정이 저장되었습니다.' };
   }
 
+  function changeStudentPin(studentId, currentPin, newPin) {
+    const st = state.students.find((s) => s.id === studentId);
+    if (!st) return { ok: false, message: '학생을 찾을 수 없습니다.' };
+    if (st.pin !== currentPin) return { ok: false, message: '현재 PIN 번호가 일치하지 않습니다.' };
+    if (!/^\d{4}$/.test(newPin)) {
+      return { ok: false, message: '새 PIN 번호는 숫자 4자리로 입력해 주세요.' };
+    }
+    st.pin = newPin;
+    saveState();
+    return { ok: true, message: 'PIN 번호가 변경되었습니다! 다음 로그인부터 새 PIN을 사용하세요.' };
+  }
+
+  function resetStudentPin(studentId) {
+    const st = state.students.find((s) => s.id === studentId);
+    if (!st) return { ok: false, message: '학생을 찾을 수 없습니다.' };
+    st.pin = '1234';
+    saveState();
+    return { ok: true, message: `${st.name} 학생의 PIN 번호를 기본값(1234)으로 초기화했습니다.` };
+  }
+
   function addStudent(number, name, pin) {
     const num = Number(number);
     if (!name || !num) return { ok: false, message: '번호와 이름을 입력하세요.' };
@@ -1106,6 +1126,8 @@
     requestCouponUse,
     approveCouponUse,
     updateClassSettings,
+    changeStudentPin,
+    resetStudentPin,
     addStudent,
     addJob,
     updateStockPrice,
