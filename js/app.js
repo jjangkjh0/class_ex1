@@ -28,11 +28,20 @@
     rome: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1920&q=80',
     ny: 'https://images.unsplash.com/photo-1485738422979-f5c462d49f74?auto=format&fit=crop&w=1920&q=80',
     machu: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1920&q=80',
-    london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=80'
+    london: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1920&q=80',
+    sydney: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1920&q=80'
   };
 
+  function getTodayLandmarkKey() {
+    const keys = Object.keys(LANDMARK_BGS);
+    const now = new Date();
+    const dayIndex = Math.floor(new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() / 86400000);
+    return keys[dayIndex % keys.length];
+  }
+
   function applyLandmarkBg(key) {
-    const url = LANDMARK_BGS[key] || LANDMARK_BGS.paris;
+    const resolved = key === 'auto' || !LANDMARK_BGS[key] ? getTodayLandmarkKey() : key;
+    const url = LANDMARK_BGS[resolved];
     document.body.style.backgroundImage = `linear-gradient(rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.25)), url('${url}')`;
     localStorage.setItem('educonomy_landmark_bg', key);
   }
@@ -874,7 +883,7 @@
   });
 
   const landmarkSelect = document.getElementById('landmark-bg-select');
-  const savedLandmark = localStorage.getItem('educonomy_landmark_bg') || 'paris';
+  const savedLandmark = localStorage.getItem('educonomy_landmark_bg') || 'auto';
   if (landmarkSelect) {
     landmarkSelect.value = savedLandmark;
     landmarkSelect.addEventListener('change', (e) => applyLandmarkBg(e.target.value));
