@@ -283,6 +283,46 @@
         showToast(res.message, res.ok ? 'success' : 'error');
         renderApp();
       });
+    } else if (action === 'preview-item') {
+      const itemId = btn.getAttribute('data-item-id');
+      const state = store.getState();
+      const item = state.shopItems.find((i) => i.id === itemId);
+      if (!item || !student) return;
+      const previewEquipped = { ...student.equipped, [item.category]: item.id };
+      const owned = student.ownedItems.includes(item.id);
+      const locked = student.level < item.requiredLevel;
+      openModal(
+        `아이템 미리보기: ${item.name}`,
+        `<div class="avatar-stage mb-3">
+          <div class="avatar-svg-box">${window.EduAvatar.renderAvatar(previewEquipped)}</div>
+          <div class="mt-2" style="font-weight:700;">${item.name}</div>
+          <div class="kpi-sub">가격: ${item.price.toLocaleString()} ${state.classInfo.currency} · 필요 레벨: Lv.${item.requiredLevel}+</div>
+        </div>
+        ${
+          owned
+            ? '<button type="button" id="preview-close-only" class="btn btn-outline btn-block">이미 보유 중인 아이템입니다 (닫기)</button>'
+            : `<button type="button" id="preview-buy-btn" class="btn btn-primary btn-block" ${locked ? 'disabled' : ''}>${locked ? `Lv.${item.requiredLevel} 이상 구매 가능` : '이 아이템 구매하기'}</button>`
+        }`
+      );
+      const closeOnly = document.getElementById('preview-close-only');
+      if (closeOnly) closeOnly.addEventListener('click', closeModal);
+      const buyBtn = document.getElementById('preview-buy-btn');
+      if (buyBtn) {
+        buyBtn.addEventListener('click', () => {
+          const res = store.buyShopItem(student.id, item.id);
+          closeModal();
+          showToast(res.message, res.ok ? 'success' : 'error');
+          renderApp();
+        });
+      }
+    } else if (action === 'cancel-item-purchase') {
+      const res = store.cancelShopPurchase(student.id, btn.getAttribute('data-item-id'));
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
+    } else if (action === 'cancel-coupon-purchase') {
+      const res = store.cancelCouponPurchase(student.id, btn.getAttribute('data-coupon-id'));
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
     } else if (action === 'buy-item') {
       const res = store.buyShopItem(student.id, btn.getAttribute('data-item-id'));
       showToast(res.message, res.ok ? 'success' : 'error');

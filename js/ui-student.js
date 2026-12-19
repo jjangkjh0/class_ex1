@@ -405,6 +405,10 @@
       const myCoupons = state.coupons.filter((cp) => cp.studentId === student.id);
       const avatarItems = state.shopItems.filter((i) => i.kind === 'avatar');
       const couponItems = state.shopItems.filter((i) => i.kind === 'coupon');
+      const today = new Date().toISOString().slice(0, 10);
+      const todayPurchases = (state.itemPurchases || [])
+        .filter((p) => p.studentId === student.id && p.date === today)
+        .map((p) => p.itemId);
       const maxSlots = lvInfo.current.maxAvatarItems || 6;
       const slotFull = student.ownedItems.length >= maxSlots;
       const catLabels = {
@@ -464,7 +468,10 @@
                           </div>
                           ${
                             cp.status === 'unused'
-                              ? `<button class="btn btn-success btn-sm" data-action="use-coupon" data-coupon-id="${cp.id}">사용 요청</button>`
+                              ? `<div class="flex-row">
+                                  <button class="btn btn-success btn-sm" data-action="use-coupon" data-coupon-id="${cp.id}">사용 요청</button>
+                                  ${cp.boughtAt === today ? `<button class="btn btn-outline btn-sm text-danger" data-action="cancel-coupon-purchase" data-coupon-id="${cp.id}">당일 취소</button>` : ''}
+                                </div>`
                               : `<span class="badge ${cp.status === 'pending' ? 'badge-warning' : 'badge-gray'}">${cp.status === 'pending' ? '선생님 승인 대기' : '사용 완료'}</span>`
                           }
                         </div>`
@@ -502,11 +509,14 @@
                           </div>
                           <div class="mt-2" style="font-weight:700;">${item.name}</div>
                           <div class="kpi-sub mt-2">${fmt(item.price)} ${c}</div>
-                          <div class="mt-3">
+                          <div class="mt-3 flex-row">
+                            <button class="btn btn-outline btn-sm" data-action="preview-item" data-item-id="${item.id}">👁️ 미리보기</button>
                             ${
                               owned
-                                ? '<span class="badge badge-success">보유 중</span>'
-                                : `<button class="btn btn-primary btn-sm btn-block" data-action="buy-item" data-item-id="${item.id}" ${locked || slotFull ? 'disabled' : ''}>${locked ? '상점 잠김' : slotFull ? '보유 한도 초과' : '구매하기'}</button>`
+                                ? todayPurchases.includes(item.id)
+                                  ? `<button class="btn btn-outline btn-sm text-danger" data-action="cancel-item-purchase" data-item-id="${item.id}">당일 취소</button>`
+                                  : '<span class="badge badge-success">보유 중</span>'
+                                : `<button class="btn btn-primary btn-sm" style="flex:1;" data-action="buy-item" data-item-id="${item.id}" ${locked || slotFull ? 'disabled' : ''}>${locked ? '잠김' : slotFull ? '한도 초과' : '구매'}</button>`
                             }
                           </div>
                         </div>

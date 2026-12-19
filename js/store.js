@@ -446,12 +446,22 @@
     if (item.kind === 'avatar') {
       student.ownedItems.push(item.id);
       student.equipped[item.category] = item.id;
+      if (!state.itemPurchases) state.itemPurchases = [];
+      state.itemPurchases.unshift({
+        id: uid('ip'),
+        studentId,
+        itemId: item.id,
+        itemName: item.name,
+        price: item.price,
+        date: todayStr()
+      });
     } else {
       state.coupons.unshift({
         id: uid('cp'),
         studentId,
         itemId: item.id,
         name: item.name,
+        price: item.price,
         status: 'unused',
         boughtAt: todayStr()
       });
@@ -468,6 +478,58 @@
       student.equipped[category] = itemId;
       saveState();
     }
+  }
+
+  function cancelShopPurchase(studentId, itemId) {
+    const student = state.students.find((s) => s.id === studentId);
+    if (!student) return { ok: false, message: '학생을 찾을 수 없습니다.' };
+    const today = todayStr();
+    const list = state.itemPurchases || [];
+    const idx = list.findIndex((p) => p.studentId === studentId && p.itemId === itemId && p.date === today);
+    if (idx === -1) {
+      return { ok: false, message: '당일 구매한 내역만 취소할 수 있습니다.' };
+    }
+    const record = list[idx];
+    const item = state.shopItems.find((i) => i.id === itemId);
+    list.splice(idx, 1);
+    student.ownedItems = student.ownedItems.filter((id) => id !== itemId);
+
+    if (item && student.equipped[item.category] === itemId) {
+      const defaultsByCat = {
+        base: 'base_block',
+        bg: 'bg_sky',
+        hair: 'hair_short',
+        outfit: 'outfit_tshirt',
+        accessory: 'acc_none',
+        pet: 'pet_none'
+      };
+      student.equipped[item.category] = defaultsByCat[item.category] || '';
+    }
+
+    student.cash += record.price;
+    addTx(studentId, '환불', record.price, `'${record.itemName}' 당일 구매 취소`);
+    saveState();
+    return { ok: true, message: `'${record.itemName}' 구매가 취소되어 ${record.price.toLocaleString()}${state.classInfo.currency} 환불되었습니다.` };
+  }
+
+  function cancelCouponPurchase(studentId, couponId) {
+    const student = state.students.find((s) => s.id === studentId);
+    if (!student) return { ok: false, message: '학생을 찾을 수 없습니다.' };
+    const today = todayStr();
+    const cpIdx = state.coupons.findIndex(
+      (c) => c.id === couponId && c.studentId === studentId && c.boughtAt === today && c.status === 'unused'
+    );
+    if (cpIdx === -1) {
+      return { ok: false, message: '당일 구매한 미사용 쿠폰만 취소할 수 있습니다.' };
+    }
+    const cp = state.coupons[cpIdx];
+    const item = state.shopItems.find((i) => i.id === cp.itemId);
+    const refund = cp.price !== undefined ? cp.price : (item ? item.price : 0);
+    state.coupons.splice(cpIdx, 1);
+    student.cash += refund;
+    addTx(studentId, '환불', refund, `'${cp.name}' 쿠폰 당일 구매 취소`);
+    saveState();
+    return { ok: true, message: `'${cp.name}' 쿠폰 구매가 취소되어 ${refund.toLocaleString()}${state.classInfo.currency} 환불되었습니다.` };
   }
 
   function requestCouponUse(couponId) {
@@ -1123,6 +1185,8 @@
     sellStock,
     buyShopItem,
     equipItem,
+    cancelShopPurchase,
+    cancelCouponPurchase,
     requestCouponUse,
     approveCouponUse,
     updateClassSettings,
