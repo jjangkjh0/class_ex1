@@ -67,6 +67,15 @@
               <div class="avatar-svg-box">${window.EduAvatar.renderAvatar(student.equipped)}</div>
               <div class="mt-2" style="font-weight:700;">${student.number}번 ${student.name}</div>
             </div>
+            <div class="mb-3">
+              <div class="space-between mb-2">
+                <strong style="font-size:13px;">🏡 나의 싸이월드 미니룸</strong>
+                <button class="btn btn-outline btn-sm" data-nav="shop">방 꾸미기</button>
+              </div>
+              <div style="width:100%;max-width:420px;margin:0 auto;">
+                ${window.EduAvatar.renderMiniroom(student.roomEquipped, student.equipped)}
+              </div>
+            </div>
             <div class="space-between mb-3" style="font-size:13px;">
               <span>경험치 (EXP): <strong>${student.exp}</strong></span>
               <span>${lvInfo.next ? `다음 Lv.${lvInfo.next.level}까지 ${lvInfo.next.minExp - student.exp} EXP` : '최고 레벨 달성!'}</span>
@@ -404,7 +413,16 @@
     if (tab === 'shop') {
       const myCoupons = state.coupons.filter((cp) => cp.studentId === student.id);
       const avatarItems = state.shopItems.filter((i) => i.kind === 'avatar');
+      const roomItems = state.shopItems.filter((i) => i.kind === 'room');
       const couponItems = state.shopItems.filter((i) => i.kind === 'coupon');
+      const roomCatLabels = {
+        wall: '벽지',
+        floor: '바닥',
+        rug: '러그',
+        desk: '책상',
+        bed: '침대',
+        prop: '소품'
+      };
       const today = new Date().toISOString().slice(0, 10);
       const todayPurchases = (state.itemPurchases || [])
         .filter((p) => p.studentId === student.id && p.date === today)
@@ -528,6 +546,60 @@
             `;
           })
           .join('')}
+
+        <div class="card mb-4">
+          <div class="card-header">
+            <div class="card-title">🏡 싸이월드 미니룸 방꾸미기</div>
+            <span class="badge badge-primary">벽지·바닥·가구·소품</span>
+          </div>
+          <div class="grid grid-2 mb-4">
+            <div class="avatar-stage">
+              <div style="width:100%;max-width:380px;">${window.EduAvatar.renderMiniroom(student.roomEquipped, student.equipped)}</div>
+              <div class="kpi-sub mt-2">내 미니룸 미리보기</div>
+            </div>
+            <div>
+              <div style="font-weight:700;margin-bottom:8px;">내 미니룸 가구 창고 (클릭해서 배치)</div>
+              <div class="flex-row">
+                ${student.ownedItems
+                  .map((id) => {
+                    const item = state.shopItems.find((x) => x.id === id && x.kind === 'room');
+                    if (!item) return '';
+                    const isEquipped = student.roomEquipped && student.roomEquipped[item.category] === item.id;
+                    return `<button class="btn btn-sm ${isEquipped ? 'btn-primary' : 'btn-outline'}" data-action="equip-room-item" data-cat="${item.category}" data-item-id="${item.id}">${item.name} ${isEquipped ? '✓' : ''}</button>`;
+                  })
+                  .join('')}
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-4">
+            ${roomItems
+              .map((item) => {
+                const owned = student.ownedItems.includes(item.id);
+                const locked = student.level < item.requiredLevel;
+                return `
+                  <div class="card" style="box-shadow:none;background:var(--surface-alt);padding:14px;">
+                    <div class="space-between">
+                      <span class="badge badge-gray">${roomCatLabels[item.category] || item.category}</span>
+                      <span class="badge ${locked ? 'badge-danger' : 'badge-primary'}">Lv.${item.requiredLevel}+</span>
+                    </div>
+                    <div class="mt-2" style="font-weight:700;">${item.name}</div>
+                    <div class="kpi-sub mt-2">${fmt(item.price)} ${c}</div>
+                    <div class="mt-3 flex-row">
+                      <button class="btn btn-outline btn-sm" data-action="preview-item" data-item-id="${item.id}">👁️ 미리보기</button>
+                      ${
+                        owned
+                          ? todayPurchases.includes(item.id)
+                            ? `<button class="btn btn-outline btn-sm text-danger" data-action="cancel-item-purchase" data-item-id="${item.id}">당일 취소</button>`
+                            : '<span class="badge badge-success">보유 중</span>'
+                          : `<button class="btn btn-primary btn-sm" style="flex:1;" data-action="buy-item" data-item-id="${item.id}" ${locked ? 'disabled' : ''}>${locked ? '잠김' : '구매'}</button>`
+                      }
+                    </div>
+                  </div>
+                `;
+              })
+              .join('')}
+          </div>
+        </div>
 
         <div class="card">
           <div class="card-header"><div class="card-title">학급 특권 쿠폰 상점</div></div>
@@ -732,6 +804,84 @@
               `;
             })
             .join('')}
+        </div>
+      `;
+    }
+
+    if (tab === 'reading') {
+      const myLogs = (state.readingLogs || []).filter((r) => r.studentId === student.id);
+      const approvedLogs = myLogs.filter((r) => r.status === 'approved');
+      const totalEarned = approvedLogs.reduce((s, r) => s + (r.rewardCash || 0), 0);
+      const rewardCash = state.classInfo.readingRewardCash || 5000;
+      const rewardExp = state.classInfo.readingRewardExp || 25;
+
+      return `
+        <div class="grid grid-3 mb-4">
+          <div class="card">
+            <div class="kpi-label">인증 완료한 책</div>
+            <div class="kpi-value">${approvedLogs.length}권</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">독서통장 누적 보상</div>
+            <div class="kpi-value">${fmt(totalEarned)} ${c}</div>
+          </div>
+          <div class="card">
+            <div class="kpi-label">1권 인증 시 추가금</div>
+            <div class="kpi-value">${fmt(rewardCash)} ${c}</div>
+            <div class="kpi-sub">+${rewardExp} EXP 함께 지급</div>
+          </div>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-header"><div class="card-title">📚 독서록 작성 및 인증 요청</div></div>
+          <form id="reading-log-form">
+            <div class="grid grid-2">
+              <div class="form-group">
+                <label>책 제목</label>
+                <input type="text" id="rl-title" placeholder="예: 열두 살에 부자가 된 키라" required />
+              </div>
+              <div class="form-group">
+                <label>지은이</label>
+                <input type="text" id="rl-author" placeholder="예: 보도 섀퍼" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>느낀 점 / 기억에 남는 내용</label>
+              <textarea id="rl-summary" rows="3" placeholder="책을 읽고 배운 점이나 느낀 점을 자유롭게 적어보세요!" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">선생님께 독서 인증 요청하기</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">나의 독서통장 기록 (${myLogs.length}건)</div></div>
+          ${
+            myLogs.length === 0
+              ? '<p class="text-muted">아직 작성한 독서록이 없습니다. 첫 독서록을 작성해 보세요!</p>'
+              : `<div class="grid" style="gap:10px;">
+                  ${myLogs
+                    .map(
+                      (r) => `
+                      <div style="padding:12px;border:1px solid var(--border);border-radius:10px;background:${r.status === 'approved' ? 'var(--success-soft)' : 'var(--surface-alt)'};">
+                        <div class="space-between">
+                          <strong>📖 ${r.title} (${r.author})</strong>
+                          <div class="flex-row">
+                            <span class="text-muted" style="font-size:12px;">${r.date}</span>
+                            ${
+                              r.status === 'approved'
+                                ? `<span class="badge badge-success">인증 완료 (+${fmt(r.rewardCash)}${c})</span>`
+                                : `<span class="badge badge-warning">선생님 인증 대기</span>
+                                   <button class="btn btn-outline btn-sm text-danger" data-action="cancel-reading" data-log-id="${r.id}">인증 취소</button>`
+                            }
+                          </div>
+                        </div>
+                        <p class="text-muted mt-2" style="font-size:13px;">"${r.summary}"</p>
+                      </div>
+                    `
+                    )
+                    .join('')}
+                </div>`
+          }
         </div>
       `;
     }

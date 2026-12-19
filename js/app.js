@@ -4,10 +4,11 @@
     { id: 'morning', label: '☀️ 아침활동' },
     { id: 'jobs', label: '💼 1인 1역' },
     { id: 'volunteer', label: '🤝 봉사활동' },
+    { id: 'reading', label: '📚 독서통장' },
     { id: 'exercise', label: '🏃 운동 · 줄넘기' },
     { id: 'bank', label: '🏦 은행 · 예적금' },
     { id: 'invest', label: '📈 모의 투자소' },
-    { id: 'shop', label: '🛍️ 상점 · 캐릭터' },
+    { id: 'shop', label: '🛍️ 상점 · 방꾸미기' },
     { id: 'treasury', label: '🏛️ 학급 국세청' }
   ];
 
@@ -17,6 +18,7 @@
     { id: 't_students', label: '👩‍🎓 학생 · 배정' },
     { id: 't_jobs', label: '💼 1인 1역 관리' },
     { id: 't_volunteer', label: '🤝 봉사활동 인증' },
+    { id: 't_reading', label: '📚 독서통장 인증' },
     { id: 't_exercise', label: '🏃 줄넘기 인증' },
     { id: 't_economy', label: '🪙 경제 · 투자 운영' },
     { id: 't_shop', label: '🎁 상점 · 쿠폰' }
@@ -288,13 +290,16 @@
       const state = store.getState();
       const item = state.shopItems.find((i) => i.id === itemId);
       if (!item || !student) return;
-      const previewEquipped = { ...student.equipped, [item.category]: item.id };
+      const isRoom = item.kind === 'room';
+      const previewSvg = isRoom
+        ? window.EduAvatar.renderMiniroom({ ...(student.roomEquipped || {}), [item.category]: item.id }, student.equipped)
+        : window.EduAvatar.renderAvatar({ ...student.equipped, [item.category]: item.id });
       const owned = student.ownedItems.includes(item.id);
       const locked = student.level < item.requiredLevel;
       openModal(
         `아이템 미리보기: ${item.name}`,
         `<div class="avatar-stage mb-3">
-          <div class="avatar-svg-box">${window.EduAvatar.renderAvatar(previewEquipped)}</div>
+          <div style="${isRoom ? 'width:100%;max-width:360px;' : ''}" class="${isRoom ? '' : 'avatar-svg-box'}">${previewSvg}</div>
           <div class="mt-2" style="font-weight:700;">${item.name}</div>
           <div class="kpi-sub">가격: ${item.price.toLocaleString()} ${state.classInfo.currency} · 필요 레벨: Lv.${item.requiredLevel}+</div>
         </div>
@@ -329,6 +334,21 @@
       renderApp();
     } else if (action === 'equip-item') {
       store.equipItem(student.id, btn.getAttribute('data-cat'), btn.getAttribute('data-item-id'));
+      renderApp();
+    } else if (action === 'equip-room-item') {
+      store.equipRoomItem(student.id, btn.getAttribute('data-cat'), btn.getAttribute('data-item-id'));
+      renderApp();
+    } else if (action === 'cancel-reading') {
+      const res = store.cancelReadingLog(btn.getAttribute('data-log-id'));
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
+    } else if (action === 'approve-reading') {
+      const res = store.approveReadingLog(btn.getAttribute('data-log-id'));
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
+    } else if (action === 'approve-all-reading') {
+      const res = store.approveAllReadingLogs();
+      showToast(res.message, res.ok ? 'success' : 'error');
       renderApp();
     } else if (action === 'use-coupon') {
       const res = store.requestCouponUse(btn.getAttribute('data-coupon-id'));
@@ -900,7 +920,26 @@
   // 교사 폼 submit 이벤트 위임
   mainContent.addEventListener('submit', (e) => {
     const store = window.EduStore;
-    if (e.target.id === 'bulk-student-form') {
+    if (e.target.id === 'reading-log-form') {
+      e.preventDefault();
+      const student = store.getCurrentStudent();
+      const res = store.submitReadingLog(
+        student.id,
+        document.getElementById('rl-title').value,
+        document.getElementById('rl-author').value,
+        document.getElementById('rl-summary').value
+      );
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
+    } else if (e.target.id === 'reading-reward-form') {
+      e.preventDefault();
+      const res = store.updateReadingReward(
+        document.getElementById('rr-cash').value,
+        document.getElementById('rr-exp').value
+      );
+      showToast(res.message, res.ok ? 'success' : 'error');
+      renderApp();
+    } else if (e.target.id === 'bulk-student-form') {
       e.preventDefault();
       const text = document.getElementById('bulk-student-text').value;
       const replace = document.getElementById('bulk-replace-check').checked;

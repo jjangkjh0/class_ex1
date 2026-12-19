@@ -250,5 +250,145 @@
     return '';
   }
 
-  window.EduAvatar = { renderAvatar };
+  function renderMiniroom(roomEquipped = {}, charEquipped = {}) {
+    const wall = roomEquipped.wall || 'wall_pastel';
+    const floor = roomEquipped.floor || 'floor_wood';
+    const rug = roomEquipped.rug || 'rug_none';
+    const desk = roomEquipped.desk || 'desk_none';
+    const bed = roomEquipped.bed || 'bed_none';
+    const prop = roomEquipped.prop || 'prop_none';
+
+    const wallColors = {
+      wall_pastel: { left: '#fef3c7', right: '#fde68a' },
+      wall_sky: { left: '#dbeafe', right: '#bfdbfe' },
+      wall_forest: { left: '#dcfce7', right: '#bbf7d0' },
+      wall_space: { left: '#1e1b4b', right: '#312e81' }
+    };
+    const wCol = wallColors[wall] || wallColors.wall_pastel;
+
+    const floorColors = {
+      floor_wood: '#d97706',
+      floor_check: '#e2e8f0',
+      floor_grass: '#4ade80'
+    };
+    const fCol = floorColors[floor] || floorColors.floor_wood;
+
+    // 미니 캐릭터(아바타) SVG 추출
+    const base = charEquipped.base || 'base_block';
+    const charBody = `
+      <g transform="translate(155, 118) scale(0.55)">
+        ${getOutfitSvg(charEquipped.outfit)}
+        ${getBaseCharacterSvg(base)}
+        ${base === 'base_slime' ? '' : getHairSvg(charEquipped.hair)}
+        ${getAccessorySvg(charEquipped.accessory)}
+        ${getPetSvg(charEquipped.pet)}
+      </g>
+    `;
+
+    return `
+      <svg viewBox="0 0 420 260" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg" style="border-radius:16px;">
+        <!-- 전체 배경 -->
+        <rect width="420" height="260" fill="#f1f5f9" />
+        <!-- 왼쪽 벽 & 오른쪽 벽 (싸이월드 미니룸 2.5D 아이소메트릭) -->
+        <polygon points="30,30 210,10 210,155 30,185" fill="${wCol.left}" stroke="#cbd5e1" stroke-width="1.5" />
+        <polygon points="210,10 390,30 390,185 210,155" fill="${wCol.right}" stroke="#cbd5e1" stroke-width="1.5" />
+        ${wall === 'wall_space' ? '<circle cx="90" cy="60" r="2" fill="#fde047"/><circle cx="150" cy="45" r="1.5" fill="#fff"/><circle cx="300" cy="55" r="2" fill="#fde047"/><circle cx="340" cy="90" r="1.5" fill="#fff"/>' : ''}
+        ${wall === 'wall_sky' ? '<ellipse cx="110" cy="65" rx="26" ry="12" fill="#fff" opacity="0.8"/><ellipse cx="310" cy="70" rx="30" ry="13" fill="#fff" opacity="0.8"/>' : ''}
+
+        <!-- 창문 (기본 창문) -->
+        <g transform="translate(115, 48)">
+          <polygon points="0,8 48,2 48,46 0,52" fill="#bae6fd" stroke="#ffffff" stroke-width="4" />
+          <line x1="24" y1="5" x2="24" y2="49" stroke="#ffffff" stroke-width="3" />
+          <line x1="0" y1="30" x2="48" y2="24" stroke="#ffffff" stroke-width="3" />
+        </g>
+
+        <!-- 바닥 -->
+        <polygon points="30,185 210,155 390,185 210,248" fill="${fCol}" stroke="#94a3b8" stroke-width="1.5" />
+        ${floor === 'floor_wood' ? '<line x1="90" y1="175" x2="270" y2="227" stroke="#b45309" stroke-width="1" opacity="0.35"/><line x1="150" y1="165" x2="330" y2="206" stroke="#b45309" stroke-width="1" opacity="0.35"/>' : ''}
+        ${floor === 'floor_check' ? '<polygon points="150,180 210,170 270,180 210,194" fill="#cbd5e1"/><polygon points="150,205 210,194 270,205 210,220" fill="#cbd5e1"/>' : ''}
+
+        <!-- 러그 -->
+        ${rug === 'rug_circle' ? '<ellipse cx="210" cy="200" rx="68" ry="22" fill="#fbcfe8" stroke="#f472b6" stroke-width="2" />' : ''}
+        ${rug === 'rug_star' ? '<ellipse cx="210" cy="200" rx="74" ry="24" fill="#4f46e5" stroke="#fde047" stroke-width="2.5" /><polygon points="210,186 215,196 226,196 217,202 220,212 210,206 200,212 203,202 194,196 205,196" fill="#fde047" />' : ''}
+
+        <!-- 침대 (왼쪽 구역) -->
+        ${bed === 'bed_cozy' ? `
+          <g transform="translate(56, 128)">
+            <polygon points="0,30 64,12 104,26 40,46" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <polygon points="0,30 40,46 40,62 0,46" fill="#93c5fd" />
+            <polygon points="40,46 104,26 104,42 40,62" fill="#60a5fa" />
+            <ellipse cx="68" cy="24" rx="14" ry="6" fill="#e0f2fe" />
+          </g>
+        ` : ''}
+        ${bed === 'bed_bunk' ? `
+          <g transform="translate(50, 96)">
+            <rect x="6" y="10" width="6" height="72" fill="#78350f" />
+            <rect x="86" y="4" width="6" height="72" fill="#78350f" />
+            <polygon points="8,24 88,8 112,18 32,34" fill="#fde047" stroke="#ca8a04" stroke-width="1.5" />
+            <polygon points="8,54 88,38 112,48 32,64" fill="#fb923c" stroke="#c2410c" stroke-width="1.5" />
+          </g>
+        ` : ''}
+
+        <!-- 책상 (오른쪽 구역) -->
+        ${desk === 'desk_study' ? `
+          <g transform="translate(262, 134)">
+            <polygon points="0,16 54,4 94,18 40,30" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" />
+            <rect x="6" y="20" width="6" height="28" fill="#92400e" />
+            <rect x="38" y="28" width="6" height="28" fill="#92400e" />
+            <rect x="82" y="18" width="6" height="28" fill="#92400e" />
+            <rect x="34" y="0" width="24" height="16" rx="2" fill="#334155" />
+            <rect x="37" y="3" width="18" height="10" fill="#38bdf8" />
+          </g>
+        ` : ''}
+        ${desk === 'desk_gaming' ? `
+          <g transform="translate(256, 130)">
+            <polygon points="0,18 60,4 102,20 42,34" fill="#1e293b" stroke="#06b6d4" stroke-width="2" />
+            <rect x="8" y="22" width="6" height="28" fill="#0f172a" />
+            <rect x="40" y="32" width="6" height="28" fill="#0f172a" />
+            <rect x="88" y="20" width="6" height="28" fill="#0f172a" />
+            <rect x="26" y="-2" width="24" height="16" rx="2" fill="#0f172a" stroke="#22d3ee" stroke-width="1.5" />
+            <rect x="54" y="2" width="24" height="16" rx="2" fill="#0f172a" stroke="#a855f7" stroke-width="1.5" />
+          </g>
+        ` : ''}
+
+        <!-- 소품 (중앙 뒤/벽면) -->
+        ${prop === 'prop_plant' ? `
+          <g transform="translate(194, 114)">
+            <polygon points="6,26 24,26 20,42 10,42" fill="#ea580c" />
+            <circle cx="15" cy="18" r="10" fill="#22c55e" />
+            <circle cx="9" cy="22" r="7" fill="#16a34a" />
+            <circle cx="21" cy="22" r="7" fill="#16a34a" />
+          </g>
+        ` : ''}
+        ${prop === 'prop_bookshelf' ? `
+          <g transform="translate(218, 72)">
+            <polygon points="0,0 44,8 44,68 0,60" fill="#92400e" stroke="#78350f" stroke-width="1.5" />
+            <line x1="2" y1="20" x2="42" y2="27" stroke="#fef3c7" stroke-width="2" />
+            <line x1="2" y1="40" x2="42" y2="47" stroke="#fef3c7" stroke-width="2" />
+            <rect x="6" y="8" width="6" height="12" fill="#ef4444" />
+            <rect x="14" y="10" width="6" height="12" fill="#3b82f6" />
+            <rect x="22" y="11" width="6" height="12" fill="#10b981" />
+          </g>
+        ` : ''}
+        ${prop === 'prop_tv' ? `
+          <g transform="translate(230, 56)">
+            <polygon points="0,0 64,10 64,46 0,36" fill="#0f172a" stroke="#475569" stroke-width="2" />
+            <polygon points="4,4 60,13 60,42 4,33" fill="#38bdf8" />
+          </g>
+        ` : ''}
+        ${prop === 'prop_trophy' ? `
+          <g transform="translate(194, 114)">
+            <rect x="8" y="34" width="16" height="8" rx="2" fill="#78350f" />
+            <path d="M 6 12 L 26 12 L 22 28 L 10 28 Z" fill="#fbbf24" stroke="#d97706" stroke-width="1.5" />
+            <circle cx="16" cy="20" r="3" fill="#fef08a" />
+          </g>
+        ` : ''}
+
+        <!-- 내 캐릭터 -->
+        ${charBody}
+      </svg>
+    `;
+  }
+
+  window.EduAvatar = { renderAvatar, renderMiniroom };
 })();

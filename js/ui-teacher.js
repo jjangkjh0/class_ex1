@@ -634,6 +634,93 @@
       `;
     }
 
+    if (tab === 't_reading') {
+      const logs = state.readingLogs || [];
+      const pendingLogs = logs.filter((r) => r.status === 'pending');
+      const approvedLogs = logs.filter((r) => r.status === 'approved');
+      const rewardCash = state.classInfo.readingRewardCash || 5000;
+      const rewardExp = state.classInfo.readingRewardExp || 25;
+
+      return `
+        <div class="card mb-4">
+          <div class="card-header"><div class="card-title">📚 독서통장 인증 추가금 설정</div></div>
+          <form id="reading-reward-form" class="flex-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>1권 인증 추가금 (${c})</label>
+              <input type="number" id="rr-cash" value="${rewardCash}" min="0" step="500" style="max-width:150px;" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>경험치 (EXP)</label>
+              <input type="number" id="rr-exp" value="${rewardExp}" min="0" style="max-width:120px;" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="margin-top:20px;">기준 저장</button>
+          </form>
+        </div>
+
+        <div class="card mb-4">
+          <div class="card-header">
+            <div class="card-title">독서록 인증 대기 (${pendingLogs.length}건)</div>
+            ${
+              pendingLogs.length > 0
+                ? '<button class="btn btn-primary btn-sm" data-action="approve-all-reading">전체 일괄 인증 (추가금 지급)</button>'
+                : ''
+            }
+          </div>
+          ${
+            pendingLogs.length === 0
+              ? '<p class="text-muted">인증 대기 중인 독서록이 없습니다.</p>'
+              : `<div class="grid" style="gap:10px;">
+                  ${pendingLogs
+                    .map((r) => {
+                      const st = state.students.find((s) => s.id === r.studentId);
+                      return `
+                        <div style="padding:12px;border:1px solid var(--border);border-radius:10px;">
+                          <div class="space-between">
+                            <div>
+                              <strong>${st ? `${st.number}번 ${st.name}` : ''} · 📖 ${r.title} (${r.author})</strong>
+                              <div class="kpi-sub">작성일: ${r.date}</div>
+                            </div>
+                            <div class="flex-row">
+                              <button class="btn btn-success btn-sm" data-action="approve-reading" data-log-id="${r.id}">인증 (${fmt(rewardCash)}${c} 지급)</button>
+                              <button class="btn btn-outline btn-sm text-danger" data-action="cancel-reading" data-log-id="${r.id}">인증 취소</button>
+                            </div>
+                          </div>
+                          <p class="text-muted mt-2" style="font-size:13px;">"${r.summary}"</p>
+                        </div>
+                      `;
+                    })
+                    .join('')}
+                </div>`
+          }
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">최근 독서록 인증 완료 (${approvedLogs.length}건)</div></div>
+          ${
+            approvedLogs.length === 0
+              ? '<p class="text-muted">인증 완료된 독서록이 없습니다.</p>'
+              : `<div class="table-wrap"><table>
+                  <thead><tr><th>작성일</th><th>학생</th><th>책 제목</th><th class="text-right">지급 추가금</th></tr></thead>
+                  <tbody>
+                    ${approvedLogs
+                      .slice(0, 15)
+                      .map((r) => {
+                        const st = state.students.find((s) => s.id === r.studentId);
+                        return `<tr>
+                          <td>${r.date}</td>
+                          <td><strong>${st ? `${st.number}번 ${st.name}` : ''}</strong></td>
+                          <td>${r.title}</td>
+                          <td class="text-right text-success">+${fmt(r.rewardCash || rewardCash)} ${c}</td>
+                        </tr>`;
+                      })
+                      .join('')}
+                  </tbody>
+                </table></div>`
+          }
+        </div>
+      `;
+    }
+
     if (tab === 't_exercise') {
       const stages = state.jumpRopeStages || window.EduDefaults.JUMP_ROPE_STAGES;
       const pendingReqs = (state.jumpRopeRequests || []).filter((r) => r.status === 'pending');
@@ -752,7 +839,7 @@
                 ${state.shopItems
                   .map(
                     (i) => `<tr>
-                      <td><span class="badge badge-gray">${i.kind === 'avatar' ? '캐릭터 파츠' : '특권 쿠폰'}</span></td>
+                      <td><span class="badge badge-gray">${i.kind === 'avatar' ? '캐릭터 파츠' : i.kind === 'room' ? '미니룸 가구' : '특권 쿠폰'}</span></td>
                       <td><strong>${i.name}</strong></td>
                       <td>Lv.${i.requiredLevel}</td>
                       <td class="text-right">${fmt(i.price)} ${c}</td>

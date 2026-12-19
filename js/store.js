@@ -1,5 +1,5 @@
 (function () {
-  const STORAGE_KEY = 'educonomy_class_v12';
+  const STORAGE_KEY = 'educonomy_class_v13';
 
   let state = null;
   let session = {
@@ -423,7 +423,7 @@
     if (student.level < item.requiredLevel) {
       return { ok: false, message: `Lv.${item.requiredLevel} 이상부터 구매할 수 있습니다.` };
     }
-    if (item.kind === 'avatar' && student.ownedItems.includes(item.id)) {
+    if ((item.kind === 'avatar' || item.kind === 'room') && student.ownedItems.includes(item.id)) {
       return { ok: false, message: '이미 보유한 아이템입니다.' };
     }
     if (item.kind === 'avatar') {
@@ -443,9 +443,14 @@
     student.cash -= item.price;
     addTx(studentId, '상점', -item.price, `'${item.name}' 구매`);
 
-    if (item.kind === 'avatar') {
+    if (item.kind === 'avatar' || item.kind === 'room') {
       student.ownedItems.push(item.id);
-      student.equipped[item.category] = item.id;
+      if (item.kind === 'room') {
+        if (!student.roomEquipped) student.roomEquipped = {};
+        student.roomEquipped[item.category] = item.id;
+      } else {
+        student.equipped[item.category] = item.id;
+      }
       if (!state.itemPurchases) state.itemPurchases = [];
       state.itemPurchases.unshift({
         id: uid('ip'),
@@ -480,6 +485,16 @@
     }
   }
 
+  function equipRoomItem(studentId, category, itemId) {
+    const student = state.students.find((s) => s.id === studentId);
+    if (!student) return;
+    if (!student.roomEquipped) student.roomEquipped = {};
+    if (itemId.endsWith('_none') || student.ownedItems.includes(itemId)) {
+      student.roomEquipped[category] = itemId;
+      saveState();
+    }
+  }
+
   function cancelShopPurchase(studentId, itemId) {
     const student = state.students.find((s) => s.id === studentId);
     if (!student) return { ok: false, message: '학생을 찾을 수 없습니다.' };
@@ -494,7 +509,17 @@
     list.splice(idx, 1);
     student.ownedItems = student.ownedItems.filter((id) => id !== itemId);
 
-    if (item && student.equipped[item.category] === itemId) {
+    if (item && item.kind === 'room' && student.roomEquipped && student.roomEquipped[item.category] === itemId) {
+      const roomDefaults = {
+        wall: 'wall_pastel',
+        floor: 'floor_wood',
+        rug: 'rug_none',
+        desk: 'desk_none',
+        bed: 'bed_none',
+        prop: 'prop_none'
+      };
+      student.roomEquipped[item.category] = roomDefaults[item.category] || '';
+    } else if (item && student.equipped[item.category] === itemId) {
       const defaultsByCat = {
         base: 'base_block',
         bg: 'bg_sky',
@@ -1140,6 +1165,75 @@
     return { ok: true, message: '상점 상품을 삭제했습니다.' };
   }
 
+  // 독서통장: 독서록 작성 및 인증 요청
+  function submitReadingLog(studentId, title, author, summary) {
+    const student = state.students.find((s) => s.id === studentId);
+    if (!student) return { ok: false, message: '학생을 찾을 수 없습니다.' };
+    if (!title || !summary) return { ok: false, message: '책 제목과 독서록 내용을 입력하세요.' };
+    if (!state.readingLogs) state.readingLogs = [];
+
+    state.readingLogs.unshift({
+      id: uid('rl'),
+      studentId,
+      title: title.trim(),
+      author: (author || '미상').trim(),
+      summary: summary.trim(),
+      status: 'pending',
+      rewardCash: state.classInfo.readingRewardCash || 5000,
+      date: todayStr()
+    });
+    saveState();
+    return { ok: true, message: `'${title.trim()}' 독서록을 제출했습니다! 선생님 인증을 기다려 주세요.` };
+  }
+
+  function cancelReadingLog(logId) {
+    const before = (state.readingLogs || []).length;
+    state.readingLogs = (state.readingLogs || []).filter((r) => !(r.id === logId && r.status === 'pending'));
+    if (state.readingLogs.length === before) {
+      return { ok: false, message: '취소할 수 있는 대기 중인 독서록이 없습니다.' };
+    }
+    saveState();
+    return { ok: true, message: '독서록 인증 요청을 취소했습니다.' };
+  }
+
+  function approveReadingLog(logId) {
+    const log = (state.readingLogs || []).find((r) => r.id === logId && r.status === 'pending');
+    if (!log) return { ok: false, message: '대기 중인 독서록이 없습니다.' };
+    const student = state.students.find((s) => s.id === log.studentId);
+    if (!student) return { ok: false, message: '학생을 찾을 수 없습니다.' };
+
+    const rewardCash = Number(state.classInfo.readingRewardCash || 5000);
+    const rewardExp = Number(state.classInfo.readingRewardExp || 25);
+    log.status = 'approved';
+    log.rewardCash = rewardCash;
+    student.cash += rewardCash;
+    addTx(student.id, '독서통장', rewardCash, `독서록 인증: '${log.title}'`);
+    const leveledUp = awardExp(student, rewardExp);
+    saveState();
+
+    let msg = `${student.name} 학생 '${log.title}' 독서 인증 완료! ${rewardCash.toLocaleString()}${state.classInfo.currency} 지급 (+${rewardExp} EXP)`;
+    if (leveledUp) msg += ` 🎉 Lv.${leveledUp} 달성!`;
+    return { ok: true, message: msg };
+  }
+
+  function approveAllReadingLogs() {
+    const pending = (state.readingLogs || []).filter((r) => r.status === 'pending');
+    if (pending.length === 0) return { ok: false, message: '승인 대기 중인 독서록이 없습니다.' };
+    let count = 0;
+    pending.forEach((l) => {
+      const res = approveReadingLog(l.id);
+      if (res.ok) count += 1;
+    });
+    return { ok: true, message: `총 ${count}건의 독서록 추가금을 일괄 지급했습니다!` };
+  }
+
+  function updateReadingReward(cash, exp) {
+    state.classInfo.readingRewardCash = Math.max(0, Number(cash));
+    state.classInfo.readingRewardExp = Math.max(0, Number(exp));
+    saveState();
+    return { ok: true, message: '독서통장 인증 보상 기준이 저장되었습니다.' };
+  }
+
   function exportJson() {
     return JSON.stringify(state, null, 2);
   }
@@ -1185,6 +1279,7 @@
     sellStock,
     buyShopItem,
     equipItem,
+    equipRoomItem,
     cancelShopPurchase,
     cancelCouponPurchase,
     requestCouponUse,
@@ -1213,6 +1308,11 @@
     addVolunteerActivity,
     updateVolunteerActivity,
     deleteVolunteerActivity,
+    submitReadingLog,
+    cancelReadingLog,
+    approveReadingLog,
+    approveAllReadingLogs,
+    updateReadingReward,
     bulkImportStudents,
     updateStudent,
     deleteStudent,

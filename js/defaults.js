@@ -47,7 +47,9 @@
         financeTaxRate: 5,
         treasuryBalance: 50000000,
         teacherPin: '0000',
-        marketAlwaysOpen: false
+        marketAlwaysOpen: false,
+        readingRewardCash: 5000,
+        readingRewardExp: 25
       },
       students: [
         {
@@ -68,7 +70,15 @@
             accessory: 'acc_none',
             pet: 'pet_none'
           },
-          ownedItems: ['base_block', 'bg_sky', 'hair_short', 'outfit_hoodie']
+          roomEquipped: {
+            wall: 'wall_pastel',
+            floor: 'floor_wood',
+            rug: 'rug_circle',
+            desk: 'desk_study',
+            bed: 'bed_none',
+            prop: 'prop_plant'
+          },
+          ownedItems: ['base_block', 'bg_sky', 'hair_short', 'outfit_hoodie', 'wall_pastel', 'floor_wood', 'rug_circle', 'desk_study', 'prop_plant']
         },
         {
           id: 's2',
@@ -301,6 +311,30 @@
         { id: 'pet_cat', name: '치즈 고양이', category: 'pet', price: 90000, requiredLevel: 3, kind: 'avatar' },
         { id: 'pet_dragon', name: '아기 미니 드래곤', category: 'pet', price: 280000, requiredLevel: 5, kind: 'avatar' },
 
+        // 싸이월드 미니룸 방꾸미기 아이템
+        { id: 'wall_pastel', name: '포근 파스텔 벽지', category: 'wall', price: 0, requiredLevel: 1, kind: 'room' },
+        { id: 'wall_sky', name: '하늘 구름 벽지', category: 'wall', price: 20000, requiredLevel: 1, kind: 'room' },
+        { id: 'wall_forest', name: '숲속 오두막 벽지', category: 'wall', price: 45000, requiredLevel: 2, kind: 'room' },
+        { id: 'wall_space', name: '우주 별빛 벽지', category: 'wall', price: 120000, requiredLevel: 3, kind: 'room' },
+
+        { id: 'floor_wood', name: '기본 원목 마루', category: 'floor', price: 0, requiredLevel: 1, kind: 'room' },
+        { id: 'floor_check', name: '체크무늬 타일 바닥', category: 'floor', price: 20000, requiredLevel: 1, kind: 'room' },
+        { id: 'floor_grass', name: '초록 잔디 카펫', category: 'floor', price: 50000, requiredLevel: 2, kind: 'room' },
+
+        { id: 'rug_circle', name: '폭신 둥근 러그', category: 'rug', price: 15000, requiredLevel: 1, kind: 'room' },
+        { id: 'rug_star', name: '별빛 매직 러그', category: 'rug', price: 55000, requiredLevel: 2, kind: 'room' },
+
+        { id: 'desk_study', name: '원목 공부 책상', category: 'desk', price: 30000, requiredLevel: 1, kind: 'room' },
+        { id: 'desk_gaming', name: '듀얼모니터 게이밍 책상', category: 'desk', price: 110000, requiredLevel: 3, kind: 'room' },
+
+        { id: 'bed_cozy', name: '아늑한 구름 침대', category: 'bed', price: 40000, requiredLevel: 1, kind: 'room' },
+        { id: 'bed_bunk', name: '비밀기지 2층 침대', category: 'bed', price: 130000, requiredLevel: 3, kind: 'room' },
+
+        { id: 'prop_plant', name: '싱그러운 화분', category: 'prop', price: 15000, requiredLevel: 1, kind: 'room' },
+        { id: 'prop_bookshelf', name: '미니 도서관 책장', category: 'prop', price: 45000, requiredLevel: 2, kind: 'room' },
+        { id: 'prop_tv', name: '대형 벽걸이 TV', category: 'prop', price: 95000, requiredLevel: 3, kind: 'room' },
+        { id: 'prop_trophy', name: '황금 경제왕 트로피', category: 'prop', price: 220000, requiredLevel: 4, kind: 'room' },
+
         // 학급 특권 쿠폰
         { id: 'cp_lunch', name: '급식 1등 줄서기권', category: 'coupon', price: 15000, requiredLevel: 1, kind: 'coupon', description: '하루 동안 급식 줄을 가장 먼저 섭니다.' },
         { id: 'cp_seat', name: '자리 바꾸기 우선권', category: 'coupon', price: 30000, requiredLevel: 2, kind: 'coupon', description: '다음 자리 배치 시 원하는 자리를 1순위로 선택합니다.' },
@@ -318,6 +352,18 @@
       treasuryLogs: [
         { id: 'tl1', type: '세입', amount: 290, detail: '주간 근로소득세 징수 합계', date: '2026-12-12' },
         { id: 'tl2', type: '세출', amount: -3000, detail: '학급 독서왕 시상식 간식 지원', date: '2026-12-14' }
+      ],
+      readingLogs: [
+        {
+          id: 'rl1',
+          studentId: 's1',
+          title: '열두 살에 부자가 된 키라',
+          author: '보도 섀퍼',
+          summary: '저축과 투자, 그리고 돈을 현명하게 쓰는 방법을 배워서 정말 재미있었다.',
+          status: 'approved',
+          rewardCash: 5000,
+          date: '2026-12-16'
+        }
       ]
     };
   }
