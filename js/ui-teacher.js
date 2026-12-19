@@ -16,6 +16,13 @@
     const pendingCoupons = state.coupons.filter((cp) => cp.status === 'pending');
 
     if (tab === 't_home') {
+      const studentsWithMetrics = state.students.map((s) => ({
+        ...s,
+        netWorth: store.getStudentNetWorth(s.id).total
+      }));
+      const maxExp = Math.max(100, ...studentsWithMetrics.map((s) => s.exp));
+      const maxAsset = Math.max(100000, ...studentsWithMetrics.map((s) => s.netWorth));
+
       return `
         <div class="grid grid-4 mb-4">
           <div class="card">
@@ -33,6 +40,55 @@
           <div class="card">
             <div class="kpi-label">학급 평균 레벨</div>
             <div class="kpi-value">Lv.${avgLv}</div>
+          </div>
+        </div>
+
+        <div class="grid grid-2 mb-4">
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">📊 학생별 경험치(EXP) · 레벨 성장</div>
+              <span class="badge badge-primary">최고 ${Math.max(0, ...studentsWithMetrics.map((s) => s.exp))} EXP</span>
+            </div>
+            <div class="bar-chart-list">
+              ${studentsWithMetrics
+                .slice()
+                .sort((a, b) => b.exp - a.exp)
+                .map((s) => {
+                  const pct = Math.max(4, Math.round((s.exp / maxExp) * 100));
+                  return `
+                    <div class="bar-row">
+                      <span class="bar-label">${s.number}번 ${s.name}</span>
+                      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+                      <span class="bar-val">Lv.${s.level} (${s.exp})</span>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">💰 학생별 총자산 · 줄넘기 성장</div>
+              <span class="badge badge-gray">현금+예적금+투자</span>
+            </div>
+            <div class="bar-chart-list">
+              ${studentsWithMetrics
+                .slice()
+                .sort((a, b) => b.netWorth - a.netWorth)
+                .map((s) => {
+                  const pct = Math.max(4, Math.round((s.netWorth / maxAsset) * 100));
+                  const rope = s.jumpRopeStage || 0;
+                  return `
+                    <div class="bar-row" style="grid-template-columns:96px 1fr 120px;">
+                      <span class="bar-label">${s.number}번 ${s.name}</span>
+                      <div class="bar-track"><div class="bar-fill bar-fill-asset" style="width:${pct}%"></div></div>
+                      <span class="bar-val">${fmt(s.netWorth)}${c} · 🏃${rope}/6</span>
+                    </div>
+                  `;
+                })
+                .join('')}
+            </div>
           </div>
         </div>
 
